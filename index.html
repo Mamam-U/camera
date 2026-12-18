@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>摄像头 · 本地内录</title>
+  <meta name="description" content="摄像头本地内录版：竖版 16:9 低码率录制，有人或画面变化才录，录像只存在这台手机里，可随时回放。">
+  <meta name="theme-color" content="#eef4ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="摄像头">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="app" data-page="record">
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>摄像头</h1>
+      </div>
+      <button class="ghost-btn" id="settingsBtn" type="button">设置</button>
+    </header>
+
+    <!-- 状态：一眼看懂现在在干什么 -->
+    <section class="glass statusbar" id="statusBar" data-state="idle">
+      <span class="status-dot" aria-hidden="true"></span>
+      <strong id="statusText">未开启</strong>
+      <span class="status-sub" id="statusSub">点下面「开始」</span>
+    </section>
+
+    <section class="glass stage" id="stage" aria-label="摄像头预览">
+      <video id="preview" playsinline muted autoplay></video>
+      <div class="stage-empty" id="stageEmpty">
+        <div class="stage-icon" aria-hidden="true"></div>
+        <p>点「开始」并允许使用摄像头</p>
+        <span>竖版 16:9 · 有人才录 · 只存本机</span>
+      </div>
+      <div class="stage-top">
+        <span class="pill rec-pill" id="recPill" hidden><i class="recdot"></i><span id="recTime">00:00:00</span></span>
+        <span class="pill" id="motionPill" hidden><i class="dot"></i><span id="motionText">没人</span></span>
+        <button class="pill lens-pill" id="lensPill" type="button" aria-label="切换镜头"><span id="lensText">1× 主摄</span></button>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button id="primaryBtn" class="primary" type="button">开始</button>
+    </section>
+
+    <!-- 存储：够不够用一眼看到 -->
+    <section class="glass storage" aria-label="存储占用">
+      <div class="storage-head">
+        <span class="k">已录 <b id="statCount">0</b> 段</span>
+        <span class="k"><b id="statLocal">0 B</b> / <span id="statCap">4 GB</span></span>
+      </div>
+      <div class="bar"><i id="localBar"></i></div>
+      <span class="s" id="statHint">录像只存在这台手机里，不会传到任何地方</span>
+    </section>
+
+    <!-- 回放：点一下就能看 -->
+    <section class="glass clips" aria-label="录像列表">
+      <div class="clips-head">
+        <h2>录像</h2>
+        <button class="mini-btn" id="clearAllBtn" type="button">全部删除</button>
+      </div>
+      <div class="player" id="player" hidden>
+        <video id="playerVideo" controls playsinline></video>
+        <div class="player-bar">
+          <span class="s" id="playerLabel"></span>
+          <button class="mini-btn" id="playerClose" type="button">收起</button>
+        </div>
+      </div>
+      <ul id="clipList" class="clip-list"></ul>
+      <p class="empty-note" id="clipEmpty">还没有录像。开启后，有人出现时会自动开始录。</p>
+    </section>
+
+    <p class="footnote">录像只保存在这台手机里。要连续录一两天，请保持本页在前台、接上电源、调低亮度；iOS 在锁屏或切到后台时会暂停摄像头。</p>
+  </main>
+
+  <dialog id="settingsDialog" class="sheet" aria-labelledby="settingsTitle">
+    <form method="dialog" id="settingsForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="settingsTitle">设置</h2>
+        <button class="icon-btn" type="button" id="closeSettings" aria-label="关闭">✕</button>
+      </header>
+
+      <fieldset>
+        <legend>什么时候录</legend>
+        <label class="field">
+          <span>录制方式</span>
+          <select id="fMode">
+            <option value="motion">有人才录（推荐）：检测到人或画面变化才录</option>
+            <option value="always">一直录：不管有没有人都录</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>灵敏度</span>
+          <select id="fSensitivity">
+            <option value="low">迟钝：只有大动作才触发</option>
+            <option value="normal">标准</option>
+            <option value="high">灵敏：轻微走动也触发</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>没人之后，再多录几秒（5–300）</span>
+          <input id="fHoldSec" type="number" min="5" max="300" step="5" inputmode="numeric">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>画质（下次开始时生效）</legend>
+        <label class="field">
+          <span>清晰度</span>
+          <select id="fPreset">
+            <option value="saver">省流 180×320 · 约 1.04 GB/天</option>
+            <option value="balanced">均衡 270×480 · 约 1.73 GB/天</option>
+            <option value="clear">清晰 360×640 · 约 3.02 GB/天</option>
+          </select>
+        </label>
+        <div class="two">
+          <label class="field">
+            <span>帧率</span>
+            <select id="fFps"><option value="24">24 fps</option><option value="30">30 fps</option></select>
+          </label>
+          <label class="field">
+            <span>每段时长（秒）</span>
+            <input id="fSegmentSec" type="number" min="4" max="60" step="1" inputmode="numeric">
+          </label>
+        </div>
+        <label class="field">
+          <span>最多存多少（MB，满了自动删最旧的）</span>
+          <input id="fCapMB" type="number" min="128" max="16384" step="128" inputmode="numeric">
+        </label>
+        <p class="hint" id="rateHint"></p>
+        <label class="switch"><input id="fAudio" type="checkbox"><span>同时录声音（更占空间）</span></label>
+        <label class="switch"><input id="fWakeLock" type="checkbox"><span>开启时保持屏幕常亮（建议开启）</span></label>
+        <label class="field">
+          <span>摄像头</span>
+          <select id="fFacing"><option value="environment">后置摄像头</option><option value="user">前置摄像头</option></select>
+        </label>
+        <label class="field">
+          <span>取景范围</span>
+          <select id="fFraming">
+            <option value="wide">原始视角（最宽，不裁剪）</option>
+            <option value="vertical">竖版 16:9（裁剪，画面窄 25%）</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>镜头（点「开始」授权后才能选到具体镜头）</span>
+          <select id="fDevice"><option value="">自动</option></select>
+        </label>
+      </fieldset>
+
+      <div class="sheet-actions">
+        <button type="submit" class="primary small" id="saveSettingsBtn">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

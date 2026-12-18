@@ -1,0 +1,21 @@
+{
+  "name": "摄像头 · 本地内录",
+  "short_name": "摄像头",
+  "description": "竖版 16:9 低码率录制，有人或画面变化才录；录像只存在这台手机里，可随时回放。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf3fb",
+  "theme_color": "#eef4ff",
+  "categories": ["utilities", "video"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
